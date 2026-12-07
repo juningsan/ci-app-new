@@ -1,0 +1,43 @@
+jobs:
+  lint-and-build
+    docker
+      - image: cimg/node:20.5.0
+    steps
+      - checkout
+      - run:
+          name: install dependencies
+          command: |
+            npm install
+      - run:
+          name: run lint
+          command |
+            npm run lint
+      - run
+          name: run build
+          command: |
+            npm run build
+      - persist_to_workspace:
+          root: .
+          paths:
+            - dist
+  
+  deploy
+    docker
+      - image: cimg/node:20.5.0
+    steps
+      - attach_workspace
+          at: .
+      - run
+          name: to cloudflare
+          command: |
+            CLOUDFLARE_ACCOUNT_ID="$CF_ACCOUNT_ID" \
+            CLOUDFLARE_API_TOKEN="$CF_API_TOKEN" \
+            npx wrangler deploy
+
+workflows:
+  lint-build-deploy:
+    jobs:
+      -lint-and-build
+      - deploy:
+          requires:
+            - lint-and-build
